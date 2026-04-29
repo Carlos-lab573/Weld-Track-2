@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema de Gestão de Solda</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+body { font-family: Arial; background: #f0f2f5; padding: 20px; }
+.container { max-width: 1000px; margin: auto; }
+
+.card {
+    background: white;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+}
+
+h1 { text-align: center; }
+
+button {
+    padding: 10px;
+    border: none;
+    background: #0056b3;
+    color: white;
+    cursor: pointer;
+    border-radius: 5px;
+}
+
+button:hover { background: #003d82; }
+
+input, select {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 10px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Gestão de Insumos - Soldagem</h1>
+
+<div class="card">
+<h2>1. Escanear OS (QR Code)</h2>
+<div id="reader"></div>
+</div>
+
+<div class="card" id="formulario" style="display:none;">
+<h2>OS: <span id="osAtual"></span></h2>
+
+<input type="text" id="nome" placeholder="Nome do responsável">
+
+<select id="setor">
+<option>Produção</option>
+<option>Manutenção</option>
+<option>Usinagem</option>
+</select>
+
+<input type="number" id="giros" placeholder="Giros do motor">
+<input type="number" id="tempo" placeholder="Tempo de gás (min)">
+
+<button onclick="salvar()">Finalizar OS</button>
+</div>
+
+<div class="card">
+<h2>Planilha</h2>
+
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>OS</th>
+<th>Nome</th>
+<th>Setor</th>
+<th>Arame (m)</th>
+<th>Gás (L)</th>
+<th>Custo (R$)</th>
+</tr>
+</thead>
+
+<tbody id="tabela"></tbody>
+
+</table>
+
+<br>
+<button onclick="limpar()">Limpar Tudo</button>
+
+</div>
+
+</div>
+
+<script>
+
+let osAtual = "";
+
+// QR CODE
+function onScanSuccess(text) {
+    osAtual = text;
+    document.getElementById("osAtual").innerText = osAtual;
+    document.getElementById("formulario").style.display = "block";
+    scanner.clear();
+}
+
+let scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+scanner.render(onScanSuccess);
+
+// SALVAR DADOS
+function salvar() {
+    let nome = document.getElementById("nome").value || "Não informado";
+    let setor = document.getElementById("setor").value;
+    let giros = parseFloat(document.getElementById("giros").value) || 0;
+    let tempo = parseFloat(document.getElementById("tempo").value) || 0;
+
+    let data = new Date().toLocaleDateString("pt-BR");
+
+    // SIMULAÇÃO (Arduino)
+    let arame = (giros * 0.12).toFixed(2);
+    let gas = (tempo * 10.5).toFixed(2);
+    let custo = ((arame * 1.2) + (gas * 0.45)).toFixed(2);
+
+    let registro = { data, os: osAtual, nome, setor, arame, gas, custo };
+
+    let banco = JSON.parse(localStorage.getItem("dados")) || [];
+    banco.push(registro);
+    localStorage.setItem("dados", JSON.stringify(banco));
+
+    location.reload();
+}
+
+// MOSTRAR TABELA
+function carregar() {
+    let banco = JSON.parse(localStorage.getItem("dados")) || [];
+    let tabela = document.getElementById("tabela");
+
+    tabela.innerHTML = banco.reverse().map(item => `
+        <tr>
+            <td>${item.data}</td>
+            <td>${item.os}</td>
+            <td>${item.nome}</td>
+            <td>${item.setor}</td>
+            <td>${item.arame}</td>
+            <td>${item.gas}</td>
+            <td>${item.custo}</td>
+        </tr>
+    `).join("");
+}
+
+// LIMPAR
+function limpar() {
+    localStorage.removeItem("dados");
+    carregar();
+}
+
+window.onload = carregar;
+
+</script>
+
+</body>
+</html>
